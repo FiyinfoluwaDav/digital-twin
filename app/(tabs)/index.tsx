@@ -1,98 +1,141 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React from 'react';
+import { View, StyleSheet, SafeAreaView, ScrollView, Text, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { colors } from '../../src/theme/colors';
+import { useSimulationStore } from '../../src/store/simulationStore';
+import TankVisualizer from '../../src/components/TankVisualizer';
+import MetricCard from '../../src/components/MetricCard';
+import GlassCard from '../../src/components/GlassCard';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+export default function DashboardScreen() {
+  const { 
+    realLevel, twinLevel, inflow, outflow, 
+    simulationRunning, startSimulation, pauseSimulation, resetSimulation 
+  } = useSimulationStore();
 
-export default function HomeScreen() {
+  const error = Math.abs(realLevel - twinLevel);
+  const efficiency = 100 - (error > 100 ? 100 : error);
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <SafeAreaView style={styles.container}>
+      <ScrollView contentContainerStyle={styles.scroll}>
+        
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={styles.title}>System Overview</Text>
+          <View style={[styles.statusBadge, { backgroundColor: simulationRunning ? colors.realTank : colors.warning }]}>
+            <Text style={styles.statusText}>{simulationRunning ? 'RUNNING' : 'PAUSED'}</Text>
+          </View>
+        </View>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+        {/* Tanks */}
+        <View style={styles.tanksContainer}>
+          <TankVisualizer level={realLevel} title="Real Plant" baseColor={colors.realTank} />
+          <TankVisualizer level={twinLevel} title="Digital Twin" baseColor={colors.twinTank} />
+        </View>
+
+        {/* Metrics */}
+        <View style={styles.metricsContainer}>
+          <MetricCard title="Prediction Error" value={error.toFixed(1)} unit="%" icon="warning-outline" color={error > 5 ? colors.error : colors.accent} />
+          <MetricCard title="Efficiency" value={efficiency.toFixed(1)} unit="%" icon="speedometer-outline" color={efficiency > 90 ? colors.realTank : colors.warning} />
+          <MetricCard title="Inflow" value={inflow.toFixed(1)} unit="L/s" icon="arrow-down-outline" color={colors.textPrimary} />
+          <MetricCard title="Outflow" value={outflow.toFixed(1)} unit="L/s" icon="arrow-up-outline" color={colors.textPrimary} />
+        </View>
+
+        {/* Quick Controls */}
+        <GlassCard style={styles.controlsCard}>
+          <Text style={styles.controlsTitle}>Quick Controls</Text>
+          <View style={styles.buttonRow}>
+            {!simulationRunning ? (
+              <TouchableOpacity style={[styles.button, { backgroundColor: colors.realTank }]} onPress={startSimulation}>
+                <Ionicons name="play" size={20} color="white" />
+                <Text style={styles.buttonText}>Start</Text>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity style={[styles.button, { backgroundColor: colors.warning }]} onPress={pauseSimulation}>
+                <Ionicons name="pause" size={20} color="white" />
+                <Text style={styles.buttonText}>Pause</Text>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity style={[styles.button, { backgroundColor: colors.error }]} onPress={resetSimulation}>
+              <Ionicons name="refresh" size={20} color="white" />
+              <Text style={styles.buttonText}>Reset</Text>
+            </TouchableOpacity>
+          </View>
+        </GlassCard>
+
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  scroll: {
+    padding: 16,
+    paddingBottom: 40,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  title: {
+    color: colors.textPrimary,
+    fontSize: 24,
+    fontWeight: 'bold',
+  },
+  statusBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  statusText: {
+    color: 'white',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  tanksContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    marginBottom: 24,
+  },
+  metricsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    marginBottom: 24,
+  },
+  controlsCard: {
+    padding: 16,
+  },
+  controlsTitle: {
+    color: colors.textPrimary,
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 16,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+  },
+  button: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 8,
+    flex: 0.45,
+    justifyContent: 'center',
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  buttonText: {
+    color: 'white',
+    fontWeight: 'bold',
+    marginLeft: 8,
+    fontSize: 16,
   },
 });
